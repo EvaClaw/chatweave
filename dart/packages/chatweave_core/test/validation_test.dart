@@ -21,6 +21,7 @@ void main() {
         'breakdown' => 'parts',
         'category_series' => 'points',
         'diagram' => 'steps',
+        'diff' => 'hunks',
         'status' => 'state',
         'choice' => 'options',
         'confirmation' => 'action',
@@ -32,6 +33,68 @@ void main() {
           throwsA(isA<ProtocolError>()));
     });
   }
+  test('metric delta direction agrees with value', () {
+    for (final (direction, value, valid) in [
+      ('up', 1, true),
+      ('up', 0, false),
+      ('up', -1, false),
+      ('down', -1, true),
+      ('down', 0, false),
+      ('down', 1, false),
+      ('flat', 0, true),
+      ('flat', 1, false),
+      ('flat', -1, false),
+    ]) {
+      final metric = {
+        'label': 'Latency',
+        'value': 240,
+        'previous': {'value': 320},
+        'delta': {'value': value, 'direction': direction},
+      };
+      for (final (type, data) in [
+        ('metric', metric),
+        ('metric_group', {'metrics': [metric]}),
+      ]) {
+        void check() => validateBlock({
+              'id': 'metric',
+              'type': type,
+              'schemaVersion': 1,
+              'data': data,
+              'fallbackText': 'Latency',
+            });
+        if (valid) {
+          check();
+        } else {
+          expect(check,
+              throwsA(isA<ProtocolError>().having(
+                  (e) => e.code, 'code', 'metric_delta_direction')));
+        }
+      }
+    }
+  });
+  test('diff row limit is shared across hunks', () {
+    final hunks = List.generate(
+        50,
+        (_) => {
+              'oldStart': 0,
+              'newStart': 1,
+              'rows': List.generate(10, (_) => {'op': 'add', 'new': ''}),
+            });
+    final rows = hunks.first['rows'] as List<Map<String, String>>;
+    rows.first['new'] = List.filled(2000, 'a').join();
+    void check() => validateBlock({
+          'id': 'diff',
+          'type': 'diff',
+          'schemaVersion': 1,
+          'data': {'path': 'src/config.js', 'hunks': hunks},
+          'fallbackText': 'Config changes',
+        });
+    check();
+    rows.add({'op': 'add', 'new': ''});
+    expect(check,
+        throwsA(isA<ProtocolError>().having(
+            (e) => e.code, 'code', 'diff_row_count')));
+  });
   test('runtime_interaction_state_rejects_cross_type_answer', () {
     final b = object(jsonDecode(
         File('../../../fixtures/conformance/blocks/choice-valid.json')

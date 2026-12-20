@@ -11,6 +11,7 @@ const builtinTypes = {
   'breakdown',
   'category_series',
   'diagram',
+  'diff',
   'status',
   'choice',
   'confirmation',
@@ -71,6 +72,7 @@ void _validateBlock(Json b, {Limits limits = const Limits()}) {
     'breakdown' => ['parts'],
     'category_series' => ['points'],
     'diagram' => ['steps'],
+    'diff' => ['path', 'hunks'],
     'status' => ['label', 'state'],
     'choice' => ['prompt', 'options', 'action'],
     'confirmation' => ['title', 'action'],
@@ -93,11 +95,39 @@ void _validateBlock(Json b, {Limits limits = const Limits()}) {
           .accepts(data, 'content-block.schema.json#/\$defs/$definition')) {
     throw const ProtocolError('validation_failed');
   }
-  if (b['type'] == 'diagram' && b['schemaVersion'] == 1) {
-    _validateDiagram(data);
+  if (b['schemaVersion'] == 1) {
+    switch (b['type']) {
+      case 'metric':
+        _validateMetric(data);
+      case 'metric_group':
+        for (final metric in objects(data['metrics'])) {
+          _validateMetric(metric);
+        }
+      case 'diff':
+        var rows = 0;
+        for (final hunk in objects(data['hunks'])) {
+          rows += objects(hunk['rows']).length;
+          if (rows > 500) throw const ProtocolError('diff_row_count');
+        }
+      case 'diagram':
+        _validateDiagram(data);
+    }
   }
   if (object(b['metadata'] ?? <String, Object?>{})['provenance'] == 'adapter' &&
       b['type'] != 'markdown') throw const ProtocolError('invalid_provenance');
+}
+
+void _validateMetric(Json data) {
+  if (data['delta'] == null) return;
+  final delta = object(data['delta']);
+  final value = delta['value'] as num;
+  final consistent = switch (delta['direction']) {
+    'up' => value > 0,
+    'down' => value < 0,
+    'flat' => value == 0,
+    _ => true,
+  };
+  if (!consistent) throw const ProtocolError('metric_delta_direction');
 }
 
 void _validateDiagram(Json data) {

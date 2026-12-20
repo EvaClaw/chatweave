@@ -43,8 +43,8 @@ class BlockRegistry {
   factory BlockRegistry.withDefaults({BlockRenderError? onBlockRenderError}) {
     final registry =
         BlockRegistry.markdownOnly(onBlockRenderError: onBlockRenderError);
-    for (final type
-        in builtinTypes.where((t) => t != 'markdown' && t != 'diagram')) {
+    for (final type in builtinTypes.where(
+        (t) => !const {'markdown', 'diagram', 'diff'}.contains(t))) {
       registry._entries[type] = [
         BlockRegistration(
             parse: (_) {},

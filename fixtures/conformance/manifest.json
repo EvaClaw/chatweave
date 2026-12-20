@@ -12,6 +12,12 @@
   ],
   "cases": [
     {
+      "name": "diff-valid",
+      "kind": "block",
+      "file": "blocks/diff-valid.json",
+      "schema": "content-block.schema.json"
+    },
+    {
       "name": "diagram-valid",
       "kind": "block",
       "file": "blocks/diagram-valid.json",
