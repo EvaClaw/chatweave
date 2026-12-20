@@ -53,7 +53,12 @@ void main() {
       };
       for (final (type, data) in [
         ('metric', metric),
-        ('metric_group', {'metrics': [metric]}),
+        (
+          'metric_group',
+          {
+            'metrics': [metric]
+          }
+        ),
       ]) {
         void check() => validateBlock({
               'id': 'metric',

@@ -103,7 +103,12 @@ void main() {
     };
     for (final (type, data) in [
       ('metric', metric),
-      ('metric_group', {'metrics': [metric]}),
+      (
+        'metric_group',
+        {
+          'metrics': [metric]
+        }
+      ),
     ]) {
       final block = Block.fromJson({
         'id': type,

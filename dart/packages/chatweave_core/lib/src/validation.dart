@@ -53,8 +53,7 @@ void checkConsumerBlocks(Message message, {Limits limits = const Limits()}) {
   }
 }
 
-void _validateBlock(Json b,
-    {required Limits limits, required bool strict}) {
+void _validateBlock(Json b, {required Limits limits, required bool strict}) {
   limits.checkBlock(b);
   if (strict && !WireCheck().accepts(b, 'content-block.schema.json')) {
     throw const ProtocolError('validation_failed');
