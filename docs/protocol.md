@@ -148,7 +148,7 @@ v1 里“语义类型 → 组件”的映射是**客户端注册表上的确定�
 
 `previous` 是 schemaVersion 1 的可选字段。存在时必须有 `value`，与当前值同为数字、最多 64 字符的字符串或 null，可选 `label`、`asOf`（同当前值的日期规则）。旧值共用当前值的 `unit` 和 `format`，独立单位、格式及其他未知字段均拒绝。旧数据可省略整个 `previous`。
 
-发送端语义校验要求 `delta.direction` 与 `delta.value` 一致：`up` 为正、`down` 为负、`flat` 为零。省略 direction 时允许任意合法数字。指标组内每一项执行同一规则。失败时返回校验错误，由生产方修正后再发送或存储。
+Dart 生产方严格校验及 Rust 生产方校验拒绝未知字段，Dart 消费方仍保留可扩展字段供块级降级处理。发送端语义校验要求 `delta.direction` 与 `delta.value` 一致：`up` 为正、`down` 为负、`flat` 为零。省略 direction 时允许任意合法数字。指标组内每一项执行同一规则。失败时返回校验错误，由生产方修正后再发送或存储。
 
 #### `metric_group`
 

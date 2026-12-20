@@ -95,6 +95,109 @@ void main() {
         throwsA(isA<ProtocolError>().having(
             (e) => e.code, 'code', 'diff_row_count')));
   });
+  test('producer fold rejects fields that consumers preserve', () {
+    final metric = {
+      'id': 'metric',
+      'type': 'metric',
+      'schemaVersion': 1,
+      'fallbackText': 'Latency 240 ms, previous 320 ms',
+      'data': {
+        'label': 'Latency',
+        'value': 240,
+        'unit': 'ms',
+        'previous': {'value': 320},
+      },
+    };
+    final diff = {
+      'id': 'diff',
+      'type': 'diff',
+      'schemaVersion': 1,
+      'fallbackText': 'Config changes',
+      'data': {
+        'path': 'config.js',
+        'hunks': [
+          {
+            'oldStart': 0,
+            'newStart': 1,
+            'rows': [
+              {'op': 'add', 'new': ''}
+            ],
+          }
+        ],
+      },
+    };
+    final invalidMetric = {
+      ...metric,
+      'data': {
+        ...object(metric['data']),
+        'previous': {'value': 320, 'unit': 's'},
+      },
+    };
+    final invalidDiff = {
+      ...diff,
+      'data': {
+        ...object(diff['data']),
+        'action': {'type': 'patch.apply'},
+      },
+    };
+    for (final (valid, invalid) in [
+      (metric, invalidMetric),
+      (diff, invalidDiff),
+    ]) {
+      Message checkpoint(Json block) => Message.fromJson({
+            'id': 'm',
+            'status': 'complete',
+            'rev': 1,
+            'blocks': [block],
+          });
+      final validMessage = checkpoint(valid);
+      FoldState(strictBlocks: true).restore(validMessage, 1);
+      final invalidMessage = checkpoint(invalid);
+      final consumer = FoldState()..restore(invalidMessage, 1);
+      final retained = consumer.message.blocks.single;
+      validateBlock(retained.json);
+      expect(retained.json, invalid);
+      expect(() => FoldState(strictBlocks: true).restore(invalidMessage, 1),
+          throwsA(isA<ProtocolError>()));
+      validateBlock(retained.json);
+      final strict = FoldState(strictBlocks: true);
+      StreamEvent event(int seq, String type, Json fields) =>
+          StreamEvent.fromJson({
+            'protocolVersion': '0.1',
+            'type': type,
+            'messageId': 'm',
+            'seq': seq,
+            ...fields,
+          });
+      strict.apply(event(1, 'message.start', {
+        'message': {
+          'id': 'm',
+          'role': 'assistant',
+          'createdAt': '2026-12-20T00:00:00Z',
+        },
+      }));
+      strict.apply(event(2, 'block.start', {
+        'blockId': valid['id'],
+        'blockType': valid['type'],
+        'schemaVersion': 1,
+        'index': 0,
+      }));
+      expect(
+          () => strict.apply(event(3, 'block.data', {
+                'blockId': valid['id'],
+                'data': invalid['data'],
+                'fallbackText': invalid['fallbackText'],
+              })),
+          throwsA(isA<ProtocolError>()));
+      expect(strict.lastSeq, 2);
+      strict.apply(event(3, 'block.data', {
+        'blockId': valid['id'],
+        'data': valid['data'],
+        'fallbackText': valid['fallbackText'],
+      }));
+      expect(strict.lastSeq, 3);
+    }
+  });
   test('runtime_interaction_state_rejects_cross_type_answer', () {
     final b = object(jsonDecode(
         File('../../../fixtures/conformance/blocks/choice-valid.json')

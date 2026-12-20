@@ -277,7 +277,7 @@ class ChatWeaveThemeData {
 
 ### 5.2 语义映射
 
-支持 `metric.previous` 的客户端在当前值及单位下显示旧值（默认标签「旧值 / Previous」），共用 unit 和 format。当前值 null 显示「—」，旧值照常显示。变化量和箭头用中性色，评价色仅由显式 assessment 或 delta.assessment 决定。无法完整显示 previous 的客户端应显示块 fallbackText。
+支持 `metric.previous` 的客户端在当前值及单位下显示旧值（默认标签「旧值 / Previous」），共用 unit 和 format。当前值 null 显示「—」，旧值照常显示。变化量和箭头用中性色，评价色仅由显式 assessment 或 delta.assessment 决定。无法完整显示 previous 的客户端应显示块 fallbackText。Flutter 默认指标卡及指标网格遇到 previous 时使用该块 fallbackText；宿主可通过 override 注册支持 previous 的组件。
 
 支持 `diff` 的客户端原样显示每份行文字，HTML 不解释，长行折行，空行保留。行号从各段起始行号开始，context、replace 两侧各加一，delete 旧侧加一，add 新侧加一。行内模式的 replace 展示为先删后加两行。若有 omittedRows，显示「另有 N 行未显示」。块宽至少 720px 默认左右对照，可切行内，窄于 720px 只展示行内。选择按块在当前页面记住，恢复宽屏时恢复选择，刷新回默认。Diff 为只读组件，不提供动作或应用补丁入口。Flutter 默认注册表暂不提供 diff 组件，能力声明不包含 diff。
 

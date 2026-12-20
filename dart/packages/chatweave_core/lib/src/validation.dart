@@ -20,24 +20,27 @@ const builtinTypes = {
 
 /// Consumer checks preserve unknown fields and let unknown block types degrade.
 final _blockChecks = Expando<Object>();
+final _strictBlockChecks = Expando<Object>();
 final _validBlockRevision = Object();
 
 /// Immutable block JSON identity is its local revision. Both successes and
 /// failures are cached; changing any block content produces a new revision.
-void validateBlock(Json b, {Limits limits = const Limits()}) {
+void validateBlock(Json b,
+    {Limits limits = const Limits(), bool strict = false}) {
   if (!identical(limits, const Limits())) {
-    _validateBlock(b, limits: limits);
+    _validateBlock(b, limits: limits, strict: strict);
     return;
   }
   b = object(freeze(b));
-  final cached = _blockChecks[b];
+  final checks = strict ? _strictBlockChecks : _blockChecks;
+  final cached = checks[b];
   if (identical(cached, _validBlockRevision)) return;
   if (cached != null) throw cached;
   try {
-    _validateBlock(b, limits: limits);
-    _blockChecks[b] = _validBlockRevision;
+    _validateBlock(b, limits: limits, strict: strict);
+    checks[b] = _validBlockRevision;
   } catch (error) {
-    _blockChecks[b] = error;
+    checks[b] = error;
     rethrow;
   }
 }
@@ -50,8 +53,12 @@ void checkConsumerBlocks(Message message, {Limits limits = const Limits()}) {
   }
 }
 
-void _validateBlock(Json b, {Limits limits = const Limits()}) {
+void _validateBlock(Json b,
+    {required Limits limits, required bool strict}) {
   limits.checkBlock(b);
+  if (strict && !WireCheck().accepts(b, 'content-block.schema.json')) {
+    throw const ProtocolError('validation_failed');
+  }
   if (b['id'] is! String ||
       b['type'] is! String ||
       b['schemaVersion'] is! int) {
@@ -89,7 +96,8 @@ void _validateBlock(Json b, {Limits limits = const Limits()}) {
     'form_intent' => 'formIntentData',
     _ => '${b['type']}Data',
   };
-  if (builtinTypes.contains(b['type']) &&
+  if (!strict &&
+      builtinTypes.contains(b['type']) &&
       b['schemaVersion'] == 1 &&
       !WireCheck(consumer: true)
           .accepts(data, 'content-block.schema.json#/\$defs/$definition')) {
@@ -160,13 +168,15 @@ void _validateDiagram(Json data) {
 }
 
 void validateMessage(Json m,
-    {Limits limits = const Limits(), bool legacySteps = false}) {
+    {Limits limits = const Limits(),
+    bool legacySteps = false,
+    bool strictBlocks = false}) {
   limits.checkMessage(m);
   final blocks = objects(m['blocks']);
   final ids = <Object?>{};
   for (final b in blocks) {
     if (!ids.add(b['id'])) throw const ProtocolError('duplicate_block_id');
-    validateBlock(b, limits: limits);
+    validateBlock(b, limits: limits, strict: strictBlocks);
   }
   if (legacySteps) return;
   final steps = objects(m['steps']);
