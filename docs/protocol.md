@@ -179,7 +179,7 @@ schemaVersion 1。每块描述一个文件，由发送方提供对齐好的差�
 - `path` 必填，`oldPath` 可选用于改名，均为 1–500 字符的显示文本。`change` 可省略（默认 modified），可取 added / deleted / modified / renamed；可选 title、summary。
 - `hunks` 必有 1–50 段，段内 `oldStart`、`newStart` 为非负整数（新增文件旧侧为 0），`rows` 非空。context 需要 text，add 需要 new，delete 需要 old，replace 两者均需要。每份文字 0–2000 Unicode 字符，不含 CR 或 LF。
 - `omittedRows` 可选，为发送方省略的行数（正整数）。
-- Schema 校验各层闭合对象、行类型、字段类型、必需字段、单段数量、长度及 CR/LF。语义校验累计各段行数，合计最多 500 行。整个块继续受第 9 节字节、深度及节点共同限制，宿主可以设置更严格的整条消息字节上限。
+- Schema 校验各层闭合对象、行类型、字段类型、必需字段、单段数量、长度及 CR/LF。语义校验累计各段行数，合计最多 500 行。整个块继续受第 9 节字节、深度及节点共同限制，宿主可以设置更严格的整条消息字节上限（例如 65,536 UTF-8 字节），因此实际可发送的行数也受该上限限制。
 - 路径和行文字仅用于显示，块内没有 action 或回调。需要同意修改时，另发现有 confirmation 消息，包含版本与摘要，用户只读确认正文也能判断。
 - 块和整条消息的 fallbackText 应包含关键结论，无法表达时改发 Markdown。客户端不支持 diff 时显示该块的 fallbackText，兄弟块独立渲染。
 
