@@ -376,9 +376,14 @@ fn diff_row_limit_is_shared_across_hunks() {
         .as_array_mut()
         .unwrap()
         .push(json!({"op": "add", "new": ""}));
-    validator.validate_schema_only(DocumentKind::Block, &block).unwrap();
+    validator
+        .validate_schema_only(DocumentKind::Block, &block)
+        .unwrap();
     assert_eq!(
-        validator.validate(DocumentKind::Block, &block).unwrap_err().code,
+        validator
+            .validate(DocumentKind::Block, &block)
+            .unwrap_err()
+            .code,
         "diff_row_count"
     );
 }

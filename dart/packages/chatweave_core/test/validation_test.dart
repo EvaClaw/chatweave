@@ -65,21 +65,24 @@ void main() {
         if (valid) {
           check();
         } else {
-          expect(check,
-              throwsA(isA<ProtocolError>().having(
-                  (e) => e.code, 'code', 'metric_delta_direction')));
+          final error = isA<ProtocolError>()
+              .having((e) => e.code, 'code', 'metric_delta_direction');
+          expect(check, throwsA(error));
         }
       }
     }
   });
   test('diff row limit is shared across hunks', () {
-    final hunks = List.generate(
-        50,
-        (_) => {
-              'oldStart': 0,
-              'newStart': 1,
-              'rows': List.generate(10, (_) => {'op': 'add', 'new': ''}),
-            });
+    final hunks = [
+      for (var i = 0; i < 50; i++)
+        {
+          'oldStart': 0,
+          'newStart': 1,
+          'rows': [
+            for (var j = 0; j < 10; j++) {'op': 'add', 'new': ''}
+          ],
+        }
+    ];
     final rows = hunks.first['rows'] as List<Map<String, String>>;
     rows.first['new'] = List.filled(2000, 'a').join();
     void check() => validateBlock({
@@ -91,9 +94,9 @@ void main() {
         });
     check();
     rows.add({'op': 'add', 'new': ''});
-    expect(check,
-        throwsA(isA<ProtocolError>().having(
-            (e) => e.code, 'code', 'diff_row_count')));
+    final error =
+        isA<ProtocolError>().having((e) => e.code, 'code', 'diff_row_count');
+    expect(check, throwsA(error));
   });
   test('producer fold rejects fields that consumers preserve', () {
     final metric = {

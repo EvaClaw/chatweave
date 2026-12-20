@@ -93,8 +93,8 @@ Message message({String status = 'complete', List<Json> steps = const []}) =>
 
 List<Stage> stages() {
   final stages = <Stage>[];
-  for (final type in
-      builtinTypes.where((type) => type != 'diff').toList()..sort()) {
+  for (final type in builtinTypes.toList()..sort()) {
+    if (type == 'diff') continue;
     final b = fixture(type);
     Widget render(Block block) => BlockRegistry.withDefaults().render(block);
     stages.add(
@@ -301,8 +301,8 @@ List<Stage> stages() {
       Stage('composer', mode, () => _ComposerStage(mode), main: mode == 'free'),
     );
   }
-  for (final type in
-      builtinTypes.where((type) => type != 'diff').toList()..sort()) {
+  for (final type in builtinTypes.toList()..sort()) {
+    if (type == 'diff') continue;
     stages.add(
       Stage(
         type,
